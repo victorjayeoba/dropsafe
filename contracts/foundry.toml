@@ -4,10 +4,11 @@ out = "out"
 libs = ["lib"]
 # Aevum runs the Shanghai EVM: no MCOPY, TSTORE/TLOAD or blob opcodes.
 # Never raise this to "cancun", or contracts that pass tests will fail on chain.
-solc_version = "0.8.24"
+solc_version = "0.8.28"
 evm_version = "shanghai"
 optimizer = true
 optimizer_runs = 200
+via_ir = true
 remappings = [
   "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
   "forge-std/=lib/forge-std/src/",
