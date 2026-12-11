@@ -14,6 +14,7 @@ const COLUMNS = [
     links: [
       ["/how-it-works", "How it works"],
       ["/security", "Security"],
+      ["/proof", "On-chain proof"],
       ["https://github.com/victorjayeoba/dropsafe", "Source code"],
     ],
   },

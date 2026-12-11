@@ -11,6 +11,7 @@ const LINKS = [
   ["/rider", "Rider"],
   ["/merchant", "Merchant"],
   ["/redteam", "Red team"],
+  ["/proof", "Proof"],
 ] as const;
 
 export default function Header() {
