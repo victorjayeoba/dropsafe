@@ -1,0 +1,12 @@
+node_modules
+.next
+.next-build
+.env*
+!.env.example
+!**/.env.example
+contracts/out
+contracts/cache
+contracts/broadcast
+contracts/lib
+.claude
+*.tsbuildinfo

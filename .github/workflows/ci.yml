@@ -22,12 +22,8 @@ jobs:
         run: cd contracts && forge build --sizes
       - name: Shanghai opcode check
         run: node tools/check-shanghai.mjs contracts/out
-      - name: Unit tests
-        run: cd contracts && forge test --no-match-path 'test/fork/*' -vv
-      - name: Fork tests (real tUSD8 on Aevum)
-        # Uses the public RPC; skip with a failing network rather than block the PR.
-        continue-on-error: true
-        run: cd contracts && forge test --match-path 'test/fork/*' --fork-url https://rpc-test.qday.info -vv
+      - name: Unit, fuzz and invariant tests
+        run: cd contracts && forge test -vv
 
   web:
     runs-on: ubuntu-latest
