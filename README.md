@@ -36,7 +36,7 @@ Built for the **QDay Aevum Builder Challenge #1**, December 2026.
 <sub><b>1 · Shop</b> · "Get me the cheapest USB-C cable". The agent checks its mandate, compares Northwind and Kite, and pays 0.65 tUSD8 into escrow. Its tool trace and the transaction are shown under the reply.</sub>
 </td>
 <td width="50%" valign="top">
-<img src="docs/screenshots/merchant.jpg" alt="Merchant page with the agent order assigned to the rider" /><br/>
+<img src="docs/screenshots/merchant-assign.jpg" alt="Merchant page with the agent order assigned to the rider" /><br/>
 <sub><b>2 · Merchant</b> · the order arrives tagged "via shopping agent". Assign Tomas, and nobody has been paid yet. Agent keys with their on-chain limits and the Confirmation of Payee table sit below.</sub>
 </td>
 </tr>
@@ -52,7 +52,7 @@ Built for the **QDay Aevum Builder Challenge #1**, December 2026.
 </tr>
 <tr>
 <td width="50%" valign="top">
-<img src="docs/screenshots/redteam.jpg" alt="Red team page: the prompt-injected support agent refunds, but only to the original payer" /><br/>
+<img src="docs/screenshots/redteam-blocked.jpg" alt="Red team page: the prompt-injected support agent refunds, but only to the original payer" /><br/>
 <sub><b>5 · Red team</b> · the support agent is prompt-injected to refund a stranger. It obeys, and the contract sends the money back to Ada anyway: <code>refund() can only pay the original payer</code>.</sub>
 </td>
 <td width="50%" valign="top">
