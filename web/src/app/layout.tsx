@@ -1,26 +1,40 @@
 import type { Metadata } from "next";
-import { Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import type { ReactNode } from "react";
-import { Header } from "@/components/Header";
+import Header from "@/components/landing/Header";
+import Footer from "@/components/landing/Footer";
 import { Providers } from "./providers";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const interTight = Inter_Tight({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-inter-tight", display: "swap" });
-const jetbrains = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-jetbrains", display: "swap" });
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+const jetbrains = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-jetbrains",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
-  title: { default: "Aevum Starter Kit", template: "%s · Aevum Starter Kit" },
-  description: "Build and test stablecoin payments on QDay Aevum testnet.",
+  title: {
+    default: "DropSafe: agents that only pay for what arrives",
+    template: "%s · DropSafe",
+  },
+  description:
+    "Pay-on-delivery stablecoin escrow for AI shopping agents, on QDay Aevum testnet.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${interTight.variable} ${jetbrains.variable}`}>
-      <body>
+    <html lang="en" className={`${inter.variable} ${jetbrains.variable}`}>
+      <body className="nova antialiased text-zinc-100">
         <Providers>
           <Header />
           {children}
+          <Footer />
         </Providers>
       </body>
     </html>
