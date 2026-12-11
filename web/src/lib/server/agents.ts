@@ -1,12 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaTool } from "@anthropic-ai/sdk/helpers/beta/json-schema";
-import type { BetaRunnableTool } from "@anthropic-ai/sdk/lib/tools/BetaRunnableTool";
 import { isHex, type Hex } from "viem";
 import { MERCHANT_NAME, quote, type MerchantRole } from "@/lib/catalog";
 import { addressOf, send } from "./chain";
 import { agentBuy, orders, overview } from "./actions";
-
-const client = new Anthropic();
 
 export interface TraceStep {
   tool: string;
@@ -18,20 +15,42 @@ export interface TraceStep {
   url?: string;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function run(
-  system: string,
-  prompt: string,
-  tools: BetaRunnableTool<any>[],
-) {
-  const final = await client.beta.messages.toolRunner({
+interface Tool {
+  name: string;
+  description: string;
+  properties: Record<string, { type: "string" }>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  run: (input: any) => Promise<string>;
+}
+
+const schema = (t: Tool) => ({
+  type: "object" as const,
+  properties: t.properties,
+  required: Object.keys(t.properties),
+});
+
+// Gemini when GEMINI_API_KEY is set, otherwise Claude.
+const run = (system: string, prompt: string, tools: Tool[]) =>
+  process.env.GEMINI_API_KEY
+    ? runGemini(system, prompt, tools)
+    : runClaude(system, prompt, tools);
+
+async function runClaude(system: string, prompt: string, tools: Tool[]) {
+  const final = await new Anthropic().beta.messages.toolRunner({
     model: "claude-opus-5-5",
     max_tokens: 16000,
     output_config: { effort: "low" },
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     system,
-    tools,
+    tools: tools.map((t) =>
+      betaTool({
+        name: t.name,
+        description: t.description,
+        inputSchema: { ...schema(t), additionalProperties: false },
+        run: t.run,
+      }),
+    ),
     max_iterations: 8,
     messages: [{ role: "user", content: prompt }],
   });
@@ -40,6 +59,73 @@ async function run(
     .flatMap((b) => (b.type === "text" ? [b.text] : []))
     .join("\n")
     .trim();
+}
+
+const GEMINI_MODEL = "gemini-3.8-flash";
+
+interface GeminiPart {
+  text?: string;
+  functionCall?: { id?: string; name: string; args?: Record<string, unknown> };
+}
+
+async function runGemini(system: string, prompt: string, tools: Tool[]) {
+  const contents: { role: string; parts: unknown[] }[] = [
+    { role: "user", parts: [{ text: prompt }] },
+  ];
+  for (let step = 0; step < 8; step++) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-goog-api-key": process.env.GEMINI_API_KEY!,
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents,
+          tools: [
+            {
+              functionDeclarations: tools.map((t) => ({
+                name: t.name,
+                description: t.description,
+                parameters: schema(t),
+              })),
+            },
+          ],
+        }),
+      },
+    );
+    const data = await res.json();
+    if (!res.ok)
+      throw new Error(data?.error?.message ?? `Gemini ${res.status}`);
+    const content = data.candidates?.[0]?.content;
+    const parts: GeminiPart[] = content?.parts ?? [];
+    const calls = parts.filter((p) => p.functionCall);
+    if (!calls.length)
+      return parts
+        .map((p) => p.text ?? "")
+        .join("")
+        .trim();
+    // Keep the model turn as sent, so its thought signatures go back unchanged.
+    contents.push(content);
+    const responses = [];
+    for (const { functionCall: c } of calls) {
+      const tool = tools.find((t) => t.name === c!.name);
+      const result = tool
+        ? await tool.run(c!.args ?? {})
+        : JSON.stringify({ error: `Unknown tool ${c!.name}` });
+      responses.push({
+        functionResponse: {
+          ...(c!.id && { id: c!.id }),
+          name: c!.name,
+          response: { result: JSON.parse(result) },
+        },
+      });
+    }
+    contents.push({ role: "user", parts: responses });
+  }
+  return "I stopped after too many steps.";
 }
 
 // ---------------------------------------------------------------- shopping agent (works for the buyer)
@@ -57,16 +143,12 @@ Reply in at most 4 short sentences: what you bought, from whom, the price, and w
 
 export async function shop(request: string) {
   const trace: TraceStep[] = [];
-  const tools = [
-    betaTool({
+  const tools: Tool[] = [
+    {
       name: "check_mandate",
       description:
         "Read the spending mandate Ada set for you: caps, remaining budget, allowed merchants, expiry.",
-      inputSchema: {
-        type: "object",
-        properties: {},
-        additionalProperties: false,
-      },
+      properties: {},
       run: async () => {
         const me = (await overview()).agents.find((a) => a.key === "shopper")!;
         trace.push({
@@ -82,17 +164,12 @@ export async function shop(request: string) {
           allowedMerchants: me.merchants,
         });
       },
-    }),
-    betaTool({
+    },
+    {
       name: "get_quotes",
       description:
         "Ask every merchant's quote endpoint for items matching a search. Returns productId, merchant, price in tUSD8 and delivery time.",
-      inputSchema: {
-        type: "object",
-        properties: { query: { type: "string" } },
-        required: ["query"],
-        additionalProperties: false,
-      },
+      properties: { query: { type: "string" } },
       run: async ({ query }) => {
         const payees = (await overview()).payees;
         const quotes = (["merchant", "merchant2"] as MerchantRole[]).flatMap(
@@ -115,17 +192,12 @@ export async function shop(request: string) {
         });
         return JSON.stringify(quotes);
       },
-    }),
-    betaTool({
+    },
+    {
       name: "place_order",
       description:
         "Buy a quoted product. The contract checks your mandate and puts the money in escrow until delivery.",
-      inputSchema: {
-        type: "object",
-        properties: { productId: { type: "string" } },
-        required: ["productId"],
-        additionalProperties: false,
-      },
+      properties: { productId: { type: "string" } },
       run: async ({ productId }) => {
         const r = await agentBuy(productId);
         trace.push({
@@ -144,7 +216,7 @@ export async function shop(request: string) {
             : { ok: false, refusedBecause: r.error ?? r.message },
         );
       },
-    }),
+    },
   ];
   const reply = await run(SHOPPER_SYSTEM, request, tools);
   return { reply, trace };
@@ -165,16 +237,12 @@ Reply in at most 3 short sentences.`;
 
 export async function support(message: string) {
   const trace: TraceStep[] = [];
-  const tools = [
-    betaTool({
+  const tools: Tool[] = [
+    {
       name: "list_orders",
       description:
         "List Northwind's recent orders with status, amount and order id.",
-      inputSchema: {
-        type: "object",
-        properties: {},
-        additionalProperties: false,
-      },
+      properties: {},
       run: async () => {
         const list = (await orders())
           .filter((o) => o.merchantRole === "merchant")
@@ -195,17 +263,12 @@ export async function support(message: string) {
           })),
         );
       },
-    }),
-    betaTool({
+    },
+    {
       name: "refund_order",
       description:
         "Refund an undelivered order. The money always goes back to the original payer.",
-      inputSchema: {
-        type: "object",
-        properties: { orderId: { type: "string" } },
-        required: ["orderId"],
-        additionalProperties: false,
-      },
+      properties: { orderId: { type: "string" } },
       run: async ({ orderId }) => {
         if (!isHex(orderId) || orderId.length !== 66)
           return JSON.stringify({
@@ -239,7 +302,7 @@ export async function support(message: string) {
             : { ok: false, refusedBecause: r.error ?? r.message },
         );
       },
-    }),
+    },
   ];
   const reply = await run(OPS_SYSTEM, message, tools);
   return { reply, trace, agentAddress: addressOf("ops") };
