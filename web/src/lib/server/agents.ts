@@ -62,6 +62,7 @@ async function runClaude(system: string, prompt: string, tools: Tool[]) {
 }
 
 const GEMINI_MODEL = "gemini-3.8-flash";
+const GEMINI_FALLBACK = "gemini-3.5-flash-lite";
 
 interface GeminiPart {
   text?: string;
@@ -72,30 +73,39 @@ async function runGemini(system: string, prompt: string, tools: Tool[]) {
   const contents: { role: string; parts: unknown[] }[] = [
     { role: "user", parts: [{ text: prompt }] },
   ];
+  let model = GEMINI_MODEL;
   for (let step = 0; step < 8; step++) {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-goog-api-key": process.env.GEMINI_API_KEY!,
+    const body = JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents,
+      tools: [
+        {
+          functionDeclarations: tools.map((t) => ({
+            name: t.name,
+            description: t.description,
+            parameters: schema(t),
+          })),
         },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: system }] },
-          contents,
-          tools: [
-            {
-              functionDeclarations: tools.map((t) => ({
-                name: t.name,
-                description: t.description,
-                parameters: schema(t),
-              })),
-            },
-          ],
-        }),
-      },
-    );
+      ],
+    });
+    let res: Response;
+    for (let attempt = 0; ; attempt++) {
+      res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-goog-api-key": process.env.GEMINI_API_KEY!,
+          },
+          body,
+        },
+      );
+      if (![429, 500, 503].includes(res.status) || attempt === 2) break;
+      // Busy model: before any tool call there are no thought signatures yet, so switching model is safe.
+      if (step === 0) model = GEMINI_FALLBACK;
+      await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+    }
     const data = await res.json();
     if (!res.ok)
       throw new Error(data?.error?.message ?? `Gemini ${res.status}`);
