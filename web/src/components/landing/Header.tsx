@@ -23,9 +23,12 @@ export default function Header() {
         <div className="flex h-16 items-center justify-between">
           <Link
             href="/"
-            className="text-lg font-semibold tracking-tight text-white"
+            className="inline-flex items-center gap-2 text-lg font-semibold tracking-tight text-white"
           >
-            DropSafe
+            <img src="/brand/mark.svg" alt="" width={28} height={28} />
+            <span>
+              Drop<span className="text-[#F97316]">Safe</span>
+            </span>
           </Link>
           <nav className="hidden md:flex border-slate-50/5 border rounded-full pr-4 pl-4 backdrop-blur-lg gap-x-1 gap-y-1 items-center">
             {LINKS.map(([href, label]) => (

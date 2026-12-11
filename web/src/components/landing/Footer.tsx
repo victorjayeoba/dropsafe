@@ -36,9 +36,12 @@ export default function Footer() {
           <div className="col-span-2 lg:col-span-2">
             <a
               href="/"
-              className="inline-block text-lg font-semibold tracking-tight text-white mb-6"
+              className="inline-flex items-center gap-2 text-lg font-semibold tracking-tight text-white mb-6"
             >
-              DropSafe
+              <img src="/brand/mark.svg" alt="" width={28} height={28} />
+              <span>
+                Drop<span className="text-[#F97316]">Safe</span>
+              </span>
             </a>
             <p className="text-[#A3A3A3] text-[14px] max-w-sm font-light leading-[24px]">
               Pay-on-delivery escrow for AI shopping agents. Money moves only
