@@ -27,7 +27,7 @@ DropSafe is a hackathon project running on **Aevum testnet** with test tokens. I
 | Look-alike merchant names | Names are on chain; only the platform can verify one, and changing a name clears verification. The UI shows a check only for verified payees. |
 | Merchant never delivers | After the deadline anyone can trigger a refund to the buyer. |
 | Replayed or altered gasless payment | EIP-3009 nonces are single-use and bound to the order fields; tUSD8 checks the signature. |
-| API abuse | Inputs are validated at the route (32-byte hex ids, known products, agents and attacks, text up to 500 characters). Per-IP limits: 30 actions a minute, 6 Claude calls a minute. |
+| API abuse | Inputs are validated at the route (32-byte hex ids, known products, agents and attacks, text up to 500 characters). Per-IP limits: 30 actions a minute, 6 AI agent calls a minute. |
 
 ## What the demo simplifies
 
