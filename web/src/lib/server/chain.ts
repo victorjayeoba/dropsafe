@@ -48,7 +48,7 @@ export function dropSafeAddress(): Address {
 
 export const publicClient = createPublicClient({
   chain,
-  transport: http(rpcUrl),
+  transport: http(rpcUrl, { timeout: 30_000, retryCount: 4 }),
 });
 
 /** Every demo role is one account of DEMO_MNEMONIC. Index 0 deployed DropSafe, so it can verify payees. */
@@ -99,7 +99,7 @@ export function walletOf(role: Role) {
   return createWalletClient({
     account: account(role),
     chain,
-    transport: http(rpcUrl),
+    transport: http(rpcUrl, { timeout: 30_000, retryCount: 4 }),
   });
 }
 
