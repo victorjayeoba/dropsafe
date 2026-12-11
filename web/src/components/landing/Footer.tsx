@@ -14,7 +14,7 @@ const COLUMNS = [
     links: [
       ["/how-it-works", "How it works"],
       ["/security", "Security"],
-      ["https://github.com/victorjayeoba", "Source code"],
+      ["https://github.com/victorjayeoba/dropsafe", "Source code"],
     ],
   },
   {
@@ -46,7 +46,7 @@ export default function Footer() {
             </p>
             <div className="flex items-center gap-4 mt-6">
               <a
-                href="https://github.com/victorjayeoba"
+                href="https://github.com/victorjayeoba/dropsafe"
                 aria-label="GitHub"
                 className="text-[#A3A3A3] hover:text-[#FFFFFF] transition-colors"
               >
