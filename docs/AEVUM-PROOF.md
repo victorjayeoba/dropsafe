@@ -23,7 +23,7 @@ Contract: [`0x9E1dDeB7bEF7d3eCCb63a9afb893C07409305feC`](https://explorer-test.q
 
 ## From the live site
 
-Live demo: https://dropsafe-liard.vercel.app
+Live demo: https://usedropsafe.vercel.app
 
 | Step | Transaction |
 |---|---|

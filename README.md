@@ -15,7 +15,7 @@ Built for the **QDay Aevum Builder Challenge #1**, December 2026.
 [![Next.js](https://img.shields.io/badge/next.js-16.4-000000?style=flat-square)](https://nextjs.org)
 [![Claude](https://img.shields.io/badge/agents-Claude%20Opus%205.5-D97757?style=flat-square)](https://docs.claude.com)
 
-**[▶ Live demo](https://dropsafe-liard.vercel.app)** · Contract [`0x9E1dDeB7…5feC`](https://explorer-test.qday.info/address/0x9E1dDeB7bEF7d3eCCb63a9afb893C07409305feC) on Aevum testnet · [On-chain proof](docs/AEVUM-PROOF.md)
+**[▶ Live demo](https://usedropsafe.vercel.app)** · Contract [`0x9E1dDeB7…5feC`](https://explorer-test.qday.info/address/0x9E1dDeB7bEF7d3eCCb63a9afb893C07409305feC) on Aevum testnet · [On-chain proof](docs/AEVUM-PROOF.md)
 
 </div>
 
